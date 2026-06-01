@@ -12,7 +12,22 @@ const app = express();
 const port = process.env.PORT || 4000;
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
+const allowedOrigins = new Set([
+  ...(process.env.CORS_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean),
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "http://127.0.0.1:5174"
+]);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin) || /^http:\/\/192\.168\.\d+\.\d+:517\d$/.test(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error("Origin not allowed by CORS."));
+  }
+}));
 app.use(express.json());
 app.use(morgan("dev"));
 
